@@ -4,8 +4,10 @@
 
 ClassQueue lets authenticated users create group training sessions and book places.
 A full session accepts bookings into a first-in, first-out waiting list.
-The scope is a single backend service. Payments, notifications, a frontend, and AI
-features are outside this release.
+The core release is a single backend service for booking and waitlist management.
+Payments, notifications, and a frontend are outside its scope.
+If time permits after the core release, a retrieval-based assistant will answer
+questions about booking policies and cite the relevant policy text.
 
 ## Booking rules
 

@@ -13,8 +13,28 @@ check:
 	uv run --locked mypy src tests
 	$(MAKE) test
 
+.PHONY: test-sqlite test-postgres
+
 test:
-	uv run --locked pytest --cov=classqueue --cov-report=term-missing
+	bash scripts/test_with_postgres.sh --cov=classqueue --cov-report=term-missing
+
+test-sqlite:
+	uv run --locked pytest -q -m sqlite
+
+test-postgres:
+	bash scripts/test_with_postgres.sh -q -m postgres
 
 test-unit:
 	uv run --locked pytest -q tests/unit
+
+
+.PHONY: init-env db-up migrate
+
+init-env:
+	@test -f .env || cp .env.example .env
+
+db-up:
+	docker compose up -d --wait db
+
+migrate:
+	uv run --locked alembic upgrade head

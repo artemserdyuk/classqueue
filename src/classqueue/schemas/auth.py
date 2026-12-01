@@ -25,6 +25,15 @@ class LoginRequest(BaseModel):
     password: Annotated[SecretStr, Field(min_length=1, max_length=128)]
 
 
-class AccessTokenResponse(BaseModel):
+class RefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    refresh_token: Annotated[SecretStr, Field(min_length=1, max_length=256)]
+
+
+class TokenPairResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     access_token: str
+    refresh_token: str
     token_type: Literal["bearer"] = "bearer"

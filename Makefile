@@ -53,3 +53,8 @@ dev:
 	$(MAKE) db-up
 	$(MAKE) migrate
 	$(MAKE) run
+
+.PHONY: check-refresh
+
+check-refresh:
+	CLASSQUEUE_E2E_BASE_URL=http://127.0.0.1:$(API_PORT) uv run --locked pytest -q tests/api/test_refresh.py

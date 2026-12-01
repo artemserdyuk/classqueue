@@ -11,6 +11,12 @@ from classqueue.main import create_app
 
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
+    live_url = os.environ.get("CLASSQUEUE_E2E_BASE_URL")
+    if live_url:
+        async with AsyncClient(base_url=live_url, timeout=15.0) as http:
+            yield http
+        return
+
     settings = Settings(
         database_url=SecretStr(os.environ["TEST_POSTGRES_URL"]),
         jwt_secret=SecretStr("classqueue-test-signing-key-only-1234567890"),

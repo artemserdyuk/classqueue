@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
@@ -7,7 +8,11 @@ import pytest
 
 from classqueue.domain.errors import ConflictError
 from classqueue.domain.repositories import UserRepository
-from classqueue.domain.security import AccessTokenCodec, PasswordHasher
+from classqueue.domain.security import (
+    AccessTokenCodec,
+    PasswordHasher,
+    RefreshTokenCodec,
+)
 from classqueue.services.auth import AuthService
 
 
@@ -20,6 +25,9 @@ def build_service(users: AsyncMock, hasher: AsyncMock) -> AuthService:
         open_users=open_users,
         password_hasher=hasher,
         access_tokens=Mock(spec=AccessTokenCodec),
+        open_refresh_sessions=Mock(),
+        refresh_tokens=Mock(spec=RefreshTokenCodec),
+        refresh_lifetime=timedelta(days=7),
     )
 
 

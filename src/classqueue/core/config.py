@@ -14,3 +14,4 @@ class Settings(BaseSettings):
     jwt_issuer: str = "classqueue"
     jwt_audience: str = "classqueue-api"
     access_token_minutes: int = Field(default=15, gt=0)
+    refresh_token_days: int = Field(default=7, gt=0)

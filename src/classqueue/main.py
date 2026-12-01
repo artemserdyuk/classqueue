@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
     try:
         app.state.database = database
-        app.state.container = build_container(database)
+        app.state.container = build_container(database, settings)
         yield
     finally:
         await database.engine.dispose()

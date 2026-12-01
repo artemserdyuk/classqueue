@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from classqueue.domain.errors import ConflictError
+from classqueue.domain.errors import ConflictError, UnauthorizedError
 from classqueue.schemas.errors import ErrorDetail, ErrorResponse
 
 
@@ -25,3 +25,10 @@ async def handle_validation_error(_: Request, exc: Exception) -> JSONResponse:
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ConflictError, handle_conflict)
     app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(UnauthorizedError, handle_unauthorized)
+
+
+async def handle_unauthorized(_: Request, exc: Exception) -> JSONResponse:
+    response = error_response(401, "UNAUTHORIZED", str(exc))
+    response.headers["WWW-Authenticate"] = "Bearer"
+    return response

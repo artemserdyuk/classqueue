@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,3 +10,7 @@ class Settings(BaseSettings):
     )
 
     database_url: SecretStr
+    jwt_secret: SecretStr = Field(min_length=32)
+    jwt_issuer: str = "classqueue"
+    jwt_audience: str = "classqueue-api"
+    access_token_minutes: int = Field(default=15, gt=0)

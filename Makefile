@@ -10,7 +10,7 @@ format:
 check:
 	uv run --locked ruff check .
 	uv run --locked ruff format --check .
-	uv run --locked mypy src tests
+	uv run --locked mypy src tests scripts
 	$(MAKE) test
 
 .PHONY: test-sqlite test-postgres
@@ -31,7 +31,7 @@ test-unit:
 .PHONY: init-env db-up migrate
 
 init-env:
-	@test -f .env || cp .env.example .env
+	uv run --locked python scripts/init_env.py
 
 db-up:
 	docker compose up -d --wait db

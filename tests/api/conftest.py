@@ -11,7 +11,10 @@ from classqueue.main import create_app
 
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
-    settings = Settings(database_url=SecretStr(os.environ["TEST_POSTGRES_URL"]))
+    settings = Settings(
+        database_url=SecretStr(os.environ["TEST_POSTGRES_URL"]),
+        jwt_secret=SecretStr("classqueue-test-signing-key-only-1234567890"),
+    )
     app = create_app(settings)
 
     async with app.router.lifespan_context(app):

@@ -1,13 +1,13 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
 
 from classqueue.domain.errors import ConflictError
 from classqueue.domain.repositories import UserRepository
-from classqueue.domain.security import PasswordHasher
+from classqueue.domain.security import AccessTokenCodec, PasswordHasher
 from classqueue.services.auth import AuthService
 
 
@@ -16,7 +16,11 @@ def build_service(users: AsyncMock, hasher: AsyncMock) -> AuthService:
     async def open_users() -> AsyncGenerator[UserRepository]:
         yield users
 
-    return AuthService(open_users=open_users, password_hasher=hasher)
+    return AuthService(
+        open_users=open_users,
+        password_hasher=hasher,
+        access_tokens=Mock(spec=AccessTokenCodec),
+    )
 
 
 async def test_register_normalizes_email_and_persists_hash() -> None:

@@ -1,0 +1,20 @@
+import os
+from collections.abc import AsyncIterator
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
+
+from classqueue.core.config import Settings
+from classqueue.main import create_app
+
+
+@pytest.fixture
+async def client() -> AsyncIterator[AsyncClient]:
+    settings = Settings(database_url=SecretStr(os.environ["TEST_POSTGRES_URL"]))
+    app = create_app(settings)
+
+    async with app.router.lifespan_context(app):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as http:
+            yield http

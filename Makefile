@@ -38,3 +38,18 @@ db-up:
 
 migrate:
 	uv run --locked alembic upgrade head
+
+
+.PHONY: run dev
+
+API_PORT ?= 8001
+
+run:
+	uv run --locked uvicorn classqueue.main:create_app --factory --reload --port $(API_PORT)
+
+dev:
+	$(MAKE) setup
+	$(MAKE) init-env
+	$(MAKE) db-up
+	$(MAKE) migrate
+	$(MAKE) run

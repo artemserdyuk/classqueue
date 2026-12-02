@@ -1,10 +1,12 @@
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from classqueue.domain.entities import User, UserCredentials
+from classqueue.domain.booking import BookingStatus
+from classqueue.domain.entities import Booking, TrainingSession, User, UserCredentials
 from classqueue.domain.tokens import RefreshSession
 
 
@@ -51,4 +53,39 @@ class RefreshSessionRepository(Protocol):
 type OpenRefreshSessions = Callable[
     [],
     AbstractAsyncContextManager[RefreshSessionRepository],
+]
+
+
+class TrainingRepository(Protocol):
+    async def add(self, training: TrainingSession) -> None: ...
+
+    async def list_upcoming(
+        self, *, now: datetime, limit: int, offset: int
+    ) -> list[TrainingSession]: ...
+
+    async def get_locked(self, session_id: UUID) -> TrainingSession | None: ...
+
+
+class BookingRepository(Protocol):
+    async def has_active(self, *, session_id: UUID, user_id: UUID) -> bool: ...
+
+    async def count_confirmed(self, session_id: UUID) -> int: ...
+
+    async def add(
+        self, *, session_id: UUID, user_id: UUID, status: BookingStatus
+    ) -> Booking: ...
+
+    async def list_for_user(
+        self, *, user_id: UUID, limit: int, offset: int
+    ) -> list[Booking]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class BookingRepositories:
+    trainings: TrainingRepository
+    bookings: BookingRepository
+
+
+type OpenBookingRepositories = Callable[
+    [], AbstractAsyncContextManager[BookingRepositories]
 ]

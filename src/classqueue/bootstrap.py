@@ -5,18 +5,28 @@ from datetime import timedelta
 
 from classqueue.core.config import Settings
 from classqueue.db.session import Database
-from classqueue.domain.repositories import RefreshSessionRepository, UserRepository
+from classqueue.domain.repositories import (
+    BookingRepositories,
+    RefreshSessionRepository,
+    UserRepository,
+)
+from classqueue.repositories.sql_bookings import SqlBookingRepository
 from classqueue.repositories.sql_refresh_sessions import SqlRefreshSessionRepository
+from classqueue.repositories.sql_trainings import SqlTrainingRepository
 from classqueue.repositories.sql_users import SqlUserRepository
 from classqueue.security.passwords import Argon2PasswordHasher
 from classqueue.security.refresh_tokens import OpaqueRefreshTokenCodec
 from classqueue.security.tokens import JWTAccessTokenCodec
 from classqueue.services.auth import AuthService
+from classqueue.services.bookings import BookingService
+from classqueue.services.trainings import TrainingService
 
 
 @dataclass(frozen=True, slots=True)
 class Container:
     auth: AuthService
+    trainings: TrainingService
+    bookings: BookingService
 
 
 def build_container(database: Database, settings: Settings) -> Container:
@@ -29,6 +39,14 @@ def build_container(database: Database, settings: Settings) -> Container:
     async def open_refresh_sessions() -> AsyncGenerator[RefreshSessionRepository]:
         async with database.sessions.begin() as session:
             yield SqlRefreshSessionRepository(session)
+
+    @asynccontextmanager
+    async def open_booking_repositories() -> AsyncGenerator[BookingRepositories]:
+        async with database.sessions.begin() as session:
+            yield BookingRepositories(
+                trainings=SqlTrainingRepository(session),
+                bookings=SqlBookingRepository(session),
+            )
 
     auth = AuthService(
         open_users=open_users,
@@ -43,4 +61,9 @@ def build_container(database: Database, settings: Settings) -> Container:
         refresh_tokens=OpaqueRefreshTokenCodec(),
         refresh_lifetime=timedelta(days=settings.refresh_token_days),
     )
-    return Container(auth=auth)
+
+    return Container(
+        auth=auth,
+        trainings=TrainingService(open_booking_repositories),
+        bookings=BookingService(open_booking_repositories),
+    )

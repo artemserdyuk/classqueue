@@ -7,6 +7,8 @@ from classqueue.bootstrap import Container
 from classqueue.domain.entities import User
 from classqueue.domain.errors import UnauthorizedError
 from classqueue.services.auth import AuthService
+from classqueue.services.bookings import BookingService
+from classqueue.services.trainings import TrainingService
 
 
 async def get_container(request: Request) -> Container:
@@ -33,3 +35,15 @@ async def get_current_user(
         raise UnauthorizedError("Authentication required.")
 
     return await service.get_current_user(credentials.credentials)
+
+
+async def get_training_service(
+    container: Annotated[Container, Depends(get_container)],
+) -> TrainingService:
+    return container.trainings
+
+
+async def get_booking_service(
+    container: Annotated[Container, Depends(get_container)],
+) -> BookingService:
+    return container.bookings

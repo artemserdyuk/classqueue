@@ -58,3 +58,13 @@ dev:
 
 check-refresh:
 	CLASSQUEUE_E2E_BASE_URL=http://127.0.0.1:$(API_PORT) uv run --locked pytest -q tests/api/test_refresh.py
+
+
+.PHONY: check-api
+
+check-api:
+	CLASSQUEUE_E2E_BASE_URL=http://127.0.0.1:$(API_PORT) \
+		uv run --locked pytest -v \
+		tests/api/test_login.py \
+		tests/api/test_refresh.py \
+		tests/api/test_training_bookings.py

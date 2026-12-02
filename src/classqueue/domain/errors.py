@@ -8,3 +8,11 @@ class ConflictError(DomainError):
 
 class UnauthorizedError(DomainError):
     """Authentication failed or the supplied access token is invalid."""
+
+
+class NotFoundError(DomainError):
+    """The requested resource does not exist."""
+
+
+class BusinessRuleError(DomainError):
+    """The requested operation violates a domain rule."""

@@ -1,0 +1,17 @@
+**
+!pyproject.toml
+!uv.lock
+!README.md
+
+!src/
+!src/**
+
+!alembic.ini
+!migrations/
+!migrations/**
+
+!scripts/
+!scripts/compose_start.py
+
+**/__pycache__/
+**/*.pyc

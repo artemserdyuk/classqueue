@@ -73,3 +73,18 @@ check-api:
 
 inspect-sql:
 	docker compose exec -T db psql -v ON_ERROR_STOP=1 -U classqueue -d classqueue < docs/sql/next_waitlisted.sql
+
+
+CLASSQUEUE_CONTAINER_PORT ?= 8002
+export CLASSQUEUE_CONTAINER_PORT
+
+.PHONY: build-image check-image check-api-container
+
+build-image:
+	docker compose build api
+
+check-image: build-image
+	bash scripts/check_image.sh
+
+check-api-container: check-image
+	$(MAKE) check-api API_PORT=$(CLASSQUEUE_CONTAINER_PORT)

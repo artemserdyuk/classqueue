@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from classqueue.db.models import BookingRow
@@ -66,3 +66,37 @@ class SqlBookingRepository:
         )
         rows = await self._session.scalars(query)
         return [to_booking(row) for row in rows]
+
+    async def get_owned(
+        self, *, session_id: UUID, booking_id: int, user_id: UUID
+    ) -> Booking | None:
+        query = select(BookingRow).where(
+            BookingRow.id == booking_id,
+            BookingRow.training_session_id == session_id,
+            BookingRow.user_id == user_id,
+        )
+        row = (await self._session.scalars(query)).one_or_none()
+        return to_booking(row) if row is not None else None
+
+    async def first_waitlisted_id(self, session_id: UUID) -> int | None:
+        query = (
+            select(BookingRow.id)
+            .where(
+                BookingRow.training_session_id == session_id,
+                BookingRow.status == BookingStatus.WAITLISTED,
+            )
+            .order_by(BookingRow.id)
+            .limit(1)
+        )
+        result = await self._session.scalars(query)
+        return result.one_or_none()
+
+    async def set_status(self, booking_id: int, status: BookingStatus) -> Booking:
+        query = (
+            update(BookingRow)
+            .where(BookingRow.id == booking_id)
+            .values(status=status.value)
+            .returning(BookingRow)
+        )
+        row = (await self._session.scalars(query)).one()
+        return to_booking(row)

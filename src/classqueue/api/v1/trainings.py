@@ -64,3 +64,22 @@ async def book_training(
 ) -> BookingResponse:
     booking = await service.book(session_id=session_id, user_id=user.id)
     return BookingResponse.model_validate(booking)
+
+
+@router.delete(
+    "/{session_id}/bookings/{booking_id}",
+    response_model=BookingResponse,
+    responses={404: {"model": ErrorResponse}},
+)
+async def cancel_booking(
+    session_id: UUID,
+    booking_id: int,
+    user: CurrentUser,
+    service: BookingDep,
+) -> BookingResponse:
+    booking = await service.cancel(
+        session_id=session_id,
+        booking_id=booking_id,
+        user_id=user.id,
+    )
+    return BookingResponse.model_validate(booking)

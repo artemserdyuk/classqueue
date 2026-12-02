@@ -68,3 +68,8 @@ check-api:
 		tests/api/test_login.py \
 		tests/api/test_refresh.py \
 		tests/api/test_training_bookings.py
+
+.PHONY: inspect-sql
+
+inspect-sql:
+	docker compose exec -T db psql -v ON_ERROR_STOP=1 -U classqueue -d classqueue < docs/sql/next_waitlisted.sql

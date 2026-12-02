@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from classqueue.domain.booking import initial_booking_status
+from classqueue.domain.booking import BookingStatus, initial_booking_status
 from classqueue.domain.entities import Booking
 from classqueue.domain.errors import BusinessRuleError, ConflictError, NotFoundError
 from classqueue.domain.repositories import OpenBookingRepositories
@@ -36,6 +36,41 @@ class BookingService:
             )
 
         return booking
+
+    async def cancel(
+        self, *, session_id: UUID, booking_id: int, user_id: UUID
+    ) -> Booking:
+        async with self._open_repositories() as repos:
+            training = await repos.trainings.get_locked(session_id)
+            if training is None:
+                raise NotFoundError("Booking not found.")
+
+            booking = await repos.bookings.get_owned(
+                session_id=session_id,
+                booking_id=booking_id,
+                user_id=user_id,
+            )
+            if booking is None:
+                raise NotFoundError("Booking not found.")
+
+            # A retry returns the existing result and cannot promote another person.
+            if booking.status == BookingStatus.CANCELLED:
+                return booking
+
+            if training.starts_at <= datetime.now(UTC):
+                raise BusinessRuleError("Cancellation is closed for this training.")
+
+            cancelled = await repos.bookings.set_status(
+                booking.id,
+                BookingStatus.CANCELLED,
+            )
+
+            if booking.status == BookingStatus.CONFIRMED:
+                next_id = await repos.bookings.first_waitlisted_id(session_id)
+                if next_id is not None:
+                    await repos.bookings.set_status(next_id, BookingStatus.CONFIRMED)
+
+        return cancelled
 
     async def list_mine(
         self, *, user_id: UUID, limit: int, offset: int

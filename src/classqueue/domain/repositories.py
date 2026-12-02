@@ -79,6 +79,14 @@ class BookingRepository(Protocol):
         self, *, user_id: UUID, limit: int, offset: int
     ) -> list[Booking]: ...
 
+    async def get_owned(
+        self, *, session_id: UUID, booking_id: int, user_id: UUID
+    ) -> Booking | None: ...
+
+    async def first_waitlisted_id(self, session_id: UUID) -> int | None: ...
+
+    async def set_status(self, booking_id: int, status: BookingStatus) -> Booking: ...
+
 
 @dataclass(frozen=True, slots=True)
 class BookingRepositories:

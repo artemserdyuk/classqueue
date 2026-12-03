@@ -64,10 +64,11 @@ check-refresh:
 
 check-api:
 	CLASSQUEUE_E2E_BASE_URL=http://127.0.0.1:$(API_PORT) \
-		uv run --locked pytest -v \
+	uv run --locked pytest -v \
 		tests/api/test_login.py \
 		tests/api/test_refresh.py \
-		tests/api/test_training_bookings.py
+		tests/api/test_training_bookings.py \
+		tests/api/test_health.py
 
 .PHONY: inspect-sql
 
@@ -88,3 +89,14 @@ check-image: build-image
 
 check-api-container: check-image
 	$(MAKE) check-api API_PORT=$(CLASSQUEUE_CONTAINER_PORT)
+
+
+.PHONY: check-observability
+
+check-observability: check-image
+	bash scripts/check_observability.sh
+
+
+.PHONY: verify
+
+verify: check check-api-container check-observability

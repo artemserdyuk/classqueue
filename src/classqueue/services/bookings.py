@@ -1,10 +1,14 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+import structlog
+
 from classqueue.domain.booking import BookingStatus, initial_booking_status
 from classqueue.domain.entities import Booking
 from classqueue.domain.errors import BusinessRuleError, ConflictError, NotFoundError
 from classqueue.domain.repositories import OpenBookingRepositories
+
+logger = structlog.stdlib.get_logger(__name__)
 
 
 class BookingService:
@@ -34,12 +38,25 @@ class BookingService:
                 user_id=user_id,
                 status=status,
             )
+        event = (
+            "booking.confirmed"
+            if booking.status == BookingStatus.CONFIRMED
+            else "booking.waitlisted"
+        )
+
+        logger.info(
+            event,
+            booking_id=booking.id,
+            training_session_id=str(booking.training_session_id),
+            status=booking.status.value,
+        )
 
         return booking
 
     async def cancel(
         self, *, session_id: UUID, booking_id: int, user_id: UUID
     ) -> Booking:
+        next_id: int | None = None
         async with self._open_repositories() as repos:
             training = await repos.trainings.get_locked(session_id)
             if training is None:
@@ -69,6 +86,19 @@ class BookingService:
                 next_id = await repos.bookings.first_waitlisted_id(session_id)
                 if next_id is not None:
                     await repos.bookings.set_status(next_id, BookingStatus.CONFIRMED)
+
+        logger.info(
+            "booking.cancelled",
+            booking_id=cancelled.id,
+            training_session_id=str(session_id),
+        )
+
+        if next_id is not None:
+            logger.info(
+                "booking.promoted",
+                booking_id=next_id,
+                training_session_id=str(session_id),
+            )
 
         return cancelled
 

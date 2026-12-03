@@ -28,10 +28,8 @@ assert all(find_spec(name) is None for name in ("pytest", "ruff", "mypy"))
 print("PASS: installed package, migrations and runtime contents")
 '
 
-# Поднимаем именно собранный образ и ждём HTTP healthcheck.
 docker compose up -d --wait --no-build --pull never api
 
-# Проверяем ревизию реальной БД из окружения приложения.
 docker compose exec -T api \
     python /app/compose_start.py alembic current --check-heads
 

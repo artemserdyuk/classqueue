@@ -1,9 +1,13 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+import structlog
+
 from classqueue.domain.entities import TrainingSession
 from classqueue.domain.errors import BusinessRuleError
 from classqueue.domain.repositories import OpenBookingRepositories
+
+logger = structlog.stdlib.get_logger(__name__)
 
 
 class TrainingService:
@@ -20,6 +24,7 @@ class TrainingService:
     ) -> TrainingSession:
         if starts_at.utcoffset() is None:
             raise BusinessRuleError("Training start time must include a timezone.")
+
         if starts_at <= datetime.now(UTC):
             raise BusinessRuleError("Training must start in the future.")
 
@@ -30,12 +35,23 @@ class TrainingService:
             starts_at=starts_at.astimezone(UTC),
             capacity=capacity,
         )
+
         async with self._open_repositories() as repos:
             await repos.trainings.add(training)
 
+        logger.info(
+            "training.created",
+            training_session_id=str(training.id),
+        )
+
         return training
 
-    async def list_upcoming(self, *, limit: int, offset: int) -> list[TrainingSession]:
+    async def list_upcoming(
+        self,
+        *,
+        limit: int,
+        offset: int,
+    ) -> list[TrainingSession]:
         async with self._open_repositories() as repos:
             return await repos.trainings.list_upcoming(
                 now=datetime.now(UTC),

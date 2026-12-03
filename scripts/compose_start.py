@@ -12,7 +12,6 @@ def main() -> None:
         raise SystemExit("Expected a command to run.")
 
     if not os.environ.get("CLASSQUEUE_JWT_SECRET"):
-        # Compose запускает migrate первым, поэтому он создаёт локальный ключ.
         if command[0] == "alembic" and not SECRET_FILE.exists():
             os.umask(0o077)
             temporary_file = SECRET_FILE.with_suffix(".tmp")

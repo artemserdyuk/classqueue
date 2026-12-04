@@ -1,14 +1,14 @@
 from unittest.mock import Mock
 
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from classqueue.api.health import router
 
 
-def test_database_failure_affects_only_readiness() -> None:
+async def test_database_failure_affects_only_readiness() -> None:
     app = FastAPI()
     app.include_router(router)
 
@@ -21,9 +21,11 @@ def test_database_failure_affects_only_readiness() -> None:
 
     app.state.database = database
 
-    with TestClient(app) as client:
-        ready = client.get("/health/ready")
-        live = client.get("/health/live")
+    transport = ASGITransport(app=app)
+
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        ready = await client.get("/health/ready")
+        live = await client.get("/health/live")
 
     assert ready.status_code == 503
     assert ready.json() == {"status": "unavailable"}

@@ -57,7 +57,9 @@ class RequestLoggingMiddleware:
 
         finally:
             try:
-                route = getattr(scope.get("route"), "path", None)
+                # Nested FastAPI routers can store the prefix on the effective route.
+                effective = scope.get("fastapi", {}).get("effective_route_context")
+                route = getattr(effective or scope.get("route"), "path", None)
 
                 duration_ms = round(
                     (perf_counter() - started_at) * 1000,

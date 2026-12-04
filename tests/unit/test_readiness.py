@@ -1,5 +1,6 @@
 from unittest.mock import Mock
 
+import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.exc import SQLAlchemyError
@@ -8,13 +9,23 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from classqueue.api.health import router
 
 
-async def test_database_failure_affects_only_readiness() -> None:
+@pytest.mark.parametrize(
+    "error",
+    [
+        SQLAlchemyError(),
+        TimeoutError(),
+        OSError(),
+    ],
+)
+async def test_database_failure_affects_only_readiness(
+    error: Exception,
+) -> None:
     app = FastAPI()
     app.include_router(router)
 
     engine = Mock(spec=AsyncEngine)
 
-    engine.connect.side_effect = SQLAlchemyError("Simulated database outage")
+    engine.connect.side_effect = error
 
     database = Mock()
     database.engine = engine

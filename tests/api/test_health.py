@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 
 import pytest
@@ -30,8 +31,12 @@ async def test_readiness_returns_ok(
 async def test_each_request_has_unique_correlation_id(
     client: AsyncClient,
 ) -> None:
-    first = await client.get("/health/live")
-    second = await client.get("/health/live")
+    first, second = await asyncio.gather(
+        client.get("/health/live"),
+        client.get("/health/live"),
+    )
+
+    assert first.status_code == second.status_code == 200
 
     first_id = UUID(first.headers["X-Correlation-ID"])
     second_id = UUID(second.headers["X-Correlation-ID"])

@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Path, Query, status
 
 from classqueue.api.dependencies import (
     get_booking_service,
@@ -46,7 +46,7 @@ async def list_trainings(
     user: CurrentUser,
     service: TrainingDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
 ) -> list[TrainingResponse]:
     trainings = await service.list_upcoming(limit=limit, offset=offset)
     return [TrainingResponse.model_validate(item) for item in trainings]
@@ -73,7 +73,7 @@ async def book_training(
 )
 async def cancel_booking(
     session_id: UUID,
-    booking_id: int,
+    booking_id: Annotated[int, Path(ge=-(2**31), le=2**31 - 1)],
     user: CurrentUser,
     service: BookingDep,
 ) -> BookingResponse:

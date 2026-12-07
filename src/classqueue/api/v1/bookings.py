@@ -20,7 +20,7 @@ async def list_my_bookings(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[BookingService, Depends(get_booking_service)],
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
 ) -> list[BookingResponse]:
     bookings = await service.list_mine(user_id=user.id, limit=limit, offset=offset)
     return [BookingResponse.model_validate(item) for item in bookings]
